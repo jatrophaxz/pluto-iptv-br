@@ -1,0 +1,45 @@
+
+name: Atualizar Pluto TV Brasil
+
+on:
+  schedule:
+    - cron: "30 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Testar canais
+        run: python3 scripts/build_pluto.py
+
+      - name: Salvar alterações
+        run: |
+          set -euo pipefail
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add playlist/pluto_filtrada.m3u
+
+          if git diff --cached --quiet; then
+            echo "Playlist sem alterações."
+            exit 0
+          fi
+
+          total=$(grep -c '^#EXTINF' playlist/pluto_filtrada.m3u)
+
+          git commit -m "Pluto TV: $total canais funcionando"
+          git push
